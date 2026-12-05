@@ -1,0 +1,21 @@
+services:
+  proxy:
+    build: .
+    image: kp-pac-proxy:latest
+    container_name: kp-pac-proxy
+    restart: unless-stopped
+    user: "${PROXY_UID:-1001}:${PROXY_GID:-1001}"
+    ports:
+      - "127.0.0.1:8736:8736"
+    volumes:
+      - ./cache:/cache
+    environment:
+      MAX_FILE_MB: "50"
+      MAX_CACHE_MB: "10240"
+      TTL: "168h"
+      MAX_IDLE: "720h"
+      FETCH_RATE: "30"
+      # ALLOW_HOSTS: "dropbox.com,dropboxusercontent.com,..."  (default list in main.go)
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
