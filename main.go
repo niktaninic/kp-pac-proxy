@@ -6,8 +6,8 @@
 //
 //	GET|HEAD /?url=<escaped url>
 //
-// Hosts from the allow list are cached. Every other url gets a 302 to the original address, so PAC
-// keeps working the way it did without the proxy.
+// Every public host is cached by default (ALLOW_HOSTS="*"). With an allow list, other urls get a 302
+// to the original address, so PAC keeps working the way it did without the proxy.
 package main
 
 import (
@@ -74,10 +74,9 @@ func envDur(k string, def time.Duration) time.Duration {
 	return def
 }
 
-const defaultHosts = "dropbox.com,dropboxusercontent.com,drive.google.com,docs.google.com,drive.usercontent.google.com," +
-	"googleusercontent.com,onedrive.live.com,1drv.ms,cdn.discordapp.com,media.discordapp.net," +
-	"raw.githubusercontent.com,github.com,objects.githubusercontent.com,gitlab.com,imgur.com," +
-	"catbox.moe,pastebin.com,steamusercontent.com,steamuserimages-a.akamaihd.net"
+// "*" caches every public host. A comma separated list limits caching to those domains (and subdomains);
+// other hosts then get a 302 to the original url.
+const defaultHosts = "*"
 
 func loadConfig() config {
 	var hosts []string
@@ -89,7 +88,7 @@ func loadConfig() config {
 	return config{
 		Listen:     envStr("LISTEN", "127.0.0.1:8736"),
 		CacheDir:   envStr("CACHE_DIR", "./cache"),
-		MaxFile:    envInt("MAX_FILE_MB", 50) << 20,
+		MaxFile:    envInt("MAX_FILE_MB", 128) << 20,
 		MaxCache:   envInt("MAX_CACHE_MB", 10240) << 20,
 		TTL:        envDur("TTL", 7*24*time.Hour),
 		MaxIdle:    envDur("MAX_IDLE", 30*24*time.Hour),
@@ -103,7 +102,7 @@ func loadConfig() config {
 func (c *config) hostAllowed(host string) bool {
 	host = strings.ToLower(strings.TrimSuffix(host, "."))
 	for _, h := range c.AllowHosts {
-		if host == h || strings.HasSuffix(host, "."+h) {
+		if h == "*" || host == h || strings.HasSuffix(host, "."+h) {
 			return true
 		}
 	}
@@ -274,6 +273,7 @@ func (c *cache) download(ctx context.Context, cl *http.Client, cfg *config, key,
 	}
 
 	m := meta{URL: raw, ContentType: resp.Header.Get("Content-Type"), Fetched: time.Now(), Size: n}
+	log.Printf("fetched %s (%d KB)", req.URL.Host, n>>10)
 	mb, _ := json.Marshal(m)
 	if err := os.WriteFile(metaPath+".tmp", mb, 0o644); err != nil {
 		return err
@@ -455,7 +455,6 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	err = s.cache.fetch(r.Context(), s.up, &s.cfg, key, raw)
 	if err == nil {
 		if m, _ = s.cache.readMeta(key); m != nil && s.serveCached(w, r, key, m) {
-			log.Printf("fetched %s (%d KB)", u.Host, m.Size>>10)
 			return
 		}
 		err = errors.New("cache read failed")

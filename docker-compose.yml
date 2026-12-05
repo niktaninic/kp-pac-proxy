@@ -10,12 +10,12 @@ services:
     volumes:
       - ./cache:/cache
     environment:
-      MAX_FILE_MB: "50"
+      MAX_FILE_MB: "128"
       MAX_CACHE_MB: "10240"
       TTL: "168h"
       MAX_IDLE: "720h"
       FETCH_RATE: "30"
-      # ALLOW_HOSTS: "dropbox.com,dropboxusercontent.com,..."  (default list in main.go)
+      ALLOW_HOSTS: "*"   # wszystkie publiczne hosty; lista domen ogranicza cache (reszta dostaje 302)
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]

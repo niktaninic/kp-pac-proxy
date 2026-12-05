@@ -11,8 +11,8 @@ GET|HEAD /?url=<zakodowany url>
 GET      /healthz
 ```
 
-- Hosty z listy (`ALLOW_HOSTS`, domyślna lista w `main.go`) są cache'owane. Każdy inny adres dostaje `302` na oryginał,
-  więc PAC działa jak bez proxy.
+- Domyślnie (`ALLOW_HOSTS=*`) cache'owany jest każdy publiczny host. Lista domen ogranicza cache do nich, a inne adresy
+  dostają `302` na oryginał.
 - Gdy źródło zwraca błąd (np. 429 od Dropboxa), proxy serwuje starą kopię z cache.
 - Pliki większe niż `MAX_FILE_MB` dostają `302` na oryginał.
 - Połączenia tylko na publiczne adresy IP (także po przekierowaniach), więc nie da się nim sięgnąć do sieci lokalnej.
@@ -27,12 +27,12 @@ GET      /healthz
 |---|---|
 | `LISTEN` | `127.0.0.1:8736` (w obrazie `0.0.0.0:8736`) |
 | `CACHE_DIR` | `./cache` (w obrazie `/cache`) |
-| `MAX_FILE_MB` | `50` |
+| `MAX_FILE_MB` | `128` |
 | `MAX_CACHE_MB` | `10240` |
 | `TTL` | `168h` |
 | `MAX_IDLE` | `720h` |
 | `FETCH_RATE` | `30` |
-| `ALLOW_HOSTS` | lista w `main.go` (dopasowanie domeny i subdomen) |
+| `ALLOW_HOSTS` | `*` (albo lista domen, dopasowanie domeny i subdomen) |
 | `USER_AGENT` | `kp-pac-proxy/1.0` |
 
 ## Uruchomienie

@@ -24,6 +24,13 @@ func TestHostAllowed(t *testing.T) {
 	}
 }
 
+func TestHostAllowedAll(t *testing.T) {
+	c := config{AllowHosts: []string{"*"}}
+	if !c.hostAllowed("example.com") || !c.hostAllowed("a.b.c") {
+		t.Fatal("* should allow every host")
+	}
+}
+
 func TestPublicIP(t *testing.T) {
 	for ip, want := range map[string]bool{
 		"1.1.1.1": true, "162.125.1.1": true, "127.0.0.1": false, "10.1.2.3": false,
